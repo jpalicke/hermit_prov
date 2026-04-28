@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/prompt_service.dart';
+import '../services/settings_service.dart';
+import '../services/tts_service.dart';
+import 'emotion_wheel_screen.dart';
 
 class PromptScreen extends StatefulWidget {
   const PromptScreen({super.key});
@@ -31,12 +34,14 @@ class _PromptScreenState extends State<PromptScreen> {
   }
 
   void _newPrompt() {
-    HapticFeedback.selectionClick();
+    if (SettingsService.instance.hapticsEnabled) HapticFeedback.selectionClick();
     final cat = _categories[_selectedCategory].$2;
     setState(() {
       _prompt = PromptService.getRandom(cat);
     });
   }
+
+  void _speakPrompt() => TtsService.instance.speak(_prompt);
 
   void _selectCategory(int index) {
     setState(() => _selectedCategory = index);
@@ -52,14 +57,29 @@ class _PromptScreenState extends State<PromptScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: Text(
-                'prompts',
-                style: GoogleFonts.caveat(
-                  color: const Color(0xFFF2F2F4),
-                  fontSize: 40,
-                  fontWeight: FontWeight.w600,
-                ),
+              padding: const EdgeInsets.fromLTRB(20, 24, 12, 0),
+              child: Row(
+                children: [
+                  Text(
+                    'prompts',
+                    style: GoogleFonts.caveat(
+                      color: const Color(0xFFF2F2F4),
+                      fontSize: 40,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const Spacer(),
+                  if (_categories[_selectedCategory].$2 == 'emotions')
+                    IconButton(
+                      icon: const Icon(Icons.donut_large_rounded),
+                      color: const Color(0xFFC77DFF),
+                      tooltip: 'Open emotion wheel',
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const EmotionWheelScreen()),
+                      ),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 20),
@@ -73,6 +93,7 @@ class _PromptScreenState extends State<PromptScreen> {
                 prompt: _prompt,
                 color: _currentColor,
                 onNew: _newPrompt,
+                onSpeak: _speakPrompt,
               ),
             ),
           ],
@@ -142,11 +163,13 @@ class _PromptDisplay extends StatefulWidget {
   final String prompt;
   final Color color;
   final VoidCallback onNew;
+  final VoidCallback onSpeak;
 
   const _PromptDisplay({
     required this.prompt,
     required this.color,
     required this.onNew,
+    required this.onSpeak,
   });
 
   @override
@@ -221,25 +244,51 @@ class _PromptDisplayState extends State<_PromptDisplay>
                     ),
                   ),
                   const SizedBox(height: 20),
-                  GestureDetector(
-                    onTap: widget.onNew,
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: widget.color.withValues(alpha: 0.25),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: widget.color,
-                          width: 1.5,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GestureDetector(
+                        onTap: widget.onSpeak,
+                        child: Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: widget.color.withValues(alpha: 0.10),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: widget.color.withValues(alpha: 0.5),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.volume_up_rounded,
+                            color: widget.color.withValues(alpha: 0.7),
+                            size: 22,
+                          ),
                         ),
                       ),
-                      child: Icon(
-                        Icons.refresh_rounded,
-                        color: widget.color,
-                        size: 28,
+                      const SizedBox(width: 20),
+                      GestureDetector(
+                        onTap: widget.onNew,
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: widget.color.withValues(alpha: 0.25),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: widget.color,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.refresh_rounded,
+                            color: widget.color,
+                            size: 28,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),

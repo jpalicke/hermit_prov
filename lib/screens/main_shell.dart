@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
 import 'prompt_screen.dart';
+import 'settings_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -15,6 +16,7 @@ class _MainShellState extends State<MainShell> {
   static const _screens = [
     HomeScreen(),
     PromptScreen(),
+    SettingsScreen(),
   ];
 
   @override
@@ -60,6 +62,12 @@ class _BottomNav extends StatelessWidget {
                 label: 'Prompts',
                 selected: index == 1,
                 onTap: () => onTap(1),
+              ),
+              _NavItem(
+                icon: Icons.tune_rounded,
+                label: 'Settings',
+                selected: index == 2,
+                onTap: () => onTap(2),
               ),
             ],
           ),
